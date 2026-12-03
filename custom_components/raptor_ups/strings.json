@@ -19,6 +19,10 @@
     "abort": {
       "already_configured": "Dispositivo gia' configurato (indirizzo aggiornato)",
       "cannot_connect": "Impossibile contattare il dispositivo"
-    }
+    },
+    "discovery_confirm": {
+    "title": "Rilevato {name}",
+    "description": "Vuoi aggiungere il gateway UPS {name} ({host})?"
+  }
   }
 }
