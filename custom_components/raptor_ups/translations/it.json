@@ -1,0 +1,24 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Raptor-UPS",
+        "description": "Indirizzo IP o hostname del gateway (modalita' nDNS).",
+        "data": {
+          "host": "Host"
+        }
+      },
+      "confirm": {
+        "description": "Aggiungere {name} ({host})?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile contattare il dispositivo"
+    },
+    "abort": {
+      "already_configured": "Dispositivo gia' configurato (indirizzo aggiornato)",
+      "cannot_connect": "Impossibile contattare il dispositivo"
+    }
+  }
+}

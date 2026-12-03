@@ -1,0 +1,24 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Raptor-UPS",
+        "description": "IP address or hostname of the gateway (nDNS mode).",
+        "data": {
+          "host": "Host"
+        }
+      },
+      "confirm": {
+        "description": "Add {name} ({host})?"
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to reach the device"
+    },
+    "abort": {
+      "already_configured": "Device already configured (address updated)",
+      "cannot_connect": "Unable to reach the device"
+    }
+  }
+}
