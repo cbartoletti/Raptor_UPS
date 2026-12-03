@@ -5,10 +5,10 @@
     "@TUOUTENTE"
   ],
   "config_flow": true,
-  "documentation": "https://github.com/TUOUTENTE/Raptor-UPS",
+  "documentation": "https://github.com/cbartoletti/Raptor-UPS",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/TUOUTENTE/Raptor-UPS/issues",
+  "issue_tracker": "https://github.com/cbartoletti/Raptor-UPS/issues",
   "requirements": [],
   "version": "1.1.0",
   "zeroconf": [
