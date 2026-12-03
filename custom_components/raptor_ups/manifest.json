@@ -2,7 +2,7 @@
   "domain": "raptor_ups",
   "name": "Raptor-UPS",
   "codeowners": [
-    "@TUOUTENTE"
+    "@cbartoletti"
   ],
   "config_flow": true,
   "documentation": "https://github.com/cbartoletti/Raptor-UPS",
