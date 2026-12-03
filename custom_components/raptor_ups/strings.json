@@ -4,25 +4,22 @@
     "step": {
       "user": {
         "title": "Raptor-UPS",
-        "description": "Indirizzo IP o hostname del gateway (modalita' nDNS).",
+        "description": "Indirizzo IP o hostname del gateway.",
         "data": {
           "host": "Host"
         }
       },
-      "confirm": {
-        "description": "Aggiungere {name} ({host})?"
+      "discovery_confirm": {
+        "title": "Rilevato {name}",
+        "description": "Vuoi aggiungere il gateway UPS {name} ({host})?"
       }
     },
     "error": {
       "cannot_connect": "Impossibile contattare il dispositivo"
     },
     "abort": {
-      "already_configured": "Dispositivo gia' configurato (indirizzo aggiornato)",
+      "already_configured": "Dispositivo già configurato (indirizzo aggiornato)",
       "cannot_connect": "Impossibile contattare il dispositivo"
-    },
-    "discovery_confirm": {
-    "title": "Rilevato {name}",
-    "description": "Vuoi aggiungere il gateway UPS {name} ({host})?"
-  }
+    }
   }
 }
