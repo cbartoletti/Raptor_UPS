@@ -1,9 +1,13 @@
-"""Config flow: scoperta zeroconf (_apcups._tcp) e inserimento manuale."""
+"""Config flow: il gateway viene aggiunto da solo appena compare in rete (zeroconf _apcups._tcp).
+
+Nessuna conferma e nessun IP da inserire: quando l'integrazione e' installata e il gateway si
+accende, la voce viene creata automaticamente. Se cambia IP (DHCP) la voce si aggiorna da sola.
+"""
 from __future__ import annotations
 
+import asyncio
+import logging
 from typing import Any
-
-import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST
@@ -13,100 +17,70 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from .api import RaptorApiError, async_get_info
 from .const import CONF_CFG_REV, CONF_ENT_SCHEMA, CONF_SERIAL, DOMAIN, ENT_SCHEMA
 
+_LOGGER = logging.getLogger(__name__)
+
+# Il gateway annuncia l'mDNS prima che il server HTTP sia pronto: si riprova qualche volta
+INFO_RETRIES = 6
+INFO_RETRY_DELAY = 3  # secondi
+
 
 class RaptorUpsConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Gestisce la configurazione del gateway Raptor UPS."""
+    """Gestisce la configurazione automatica del gateway Raptor UPS."""
 
     VERSION = 1
 
-    def __init__(self) -> None:
-        self._host: str | None = None
-        self._name: str = "Raptor UPS"
-        self._info: dict[str, Any] = {}
-
     async def _async_fetch_info(self, host: str) -> dict[str, Any]:
-        """Interroga il gateway; solleva RaptorApiError se non risponde."""
         session = async_get_clientsession(self.hass)
-        return await async_get_info(session, host)
-
-    def _entry_data(self) -> dict[str, Any]:
-        return {
-            CONF_HOST: self._host,
-            CONF_SERIAL: self._info.get("serial"),
-            CONF_CFG_REV: self._info.get("cfg_rev"),
-            CONF_ENT_SCHEMA: self._info.get("ent_schema", ENT_SCHEMA),
-        }
-
-    # ------------------------------------------------------------------
-    # Inserimento manuale
-    # ------------------------------------------------------------------
-    async def async_step_user(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        errors: dict[str, str] = {}
-
-        if user_input is not None:
-            host = user_input[CONF_HOST].strip()
+        last: RaptorApiError | None = None
+        for attempt in range(INFO_RETRIES):
             try:
-                info = await self._async_fetch_info(host)
-            except RaptorApiError:
-                errors["base"] = "cannot_connect"
-            else:
-                self._host = host
-                self._info = info
-                self._name = info.get("name") or "Raptor UPS"
-                await self.async_set_unique_id(
-                    info.get("serial") or info.get("device_id") or host
-                )
-                self._abort_if_unique_id_configured(updates={CONF_HOST: host})
-                return self.async_create_entry(
-                    title=self._name, data=self._entry_data()
-                )
-
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema({vol.Required(CONF_HOST): str}),
-            errors=errors,
-        )
+                return await async_get_info(session, host)
+            except RaptorApiError as err:
+                last = err
+                if attempt < INFO_RETRIES - 1:
+                    await asyncio.sleep(INFO_RETRY_DELAY)
+        assert last is not None
+        raise last
 
     # ------------------------------------------------------------------
-    # Scoperta automatica
+    # Scoperta automatica: crea la voce senza chiedere nulla
     # ------------------------------------------------------------------
     async def async_step_zeroconf(
         self, discovery_info: ZeroconfServiceInfo
     ) -> ConfigFlowResult:
         host = discovery_info.host
-        self._name = discovery_info.name.split(".")[0]
+        mdns_name = discovery_info.name.split(".")[0]
 
         try:
-            self._info = await self._async_fetch_info(host)
-        except RaptorApiError:
+            info = await self._async_fetch_info(host)
+        except RaptorApiError as err:
+            _LOGGER.warning("Trovato %s (%s) ma /api/info non risponde: %s", mdns_name, host, err)
             return self.async_abort(reason="cannot_connect")
 
-        # id stabile: seriale dall'API, poi TXT record, poi nome mDNS
         unique_id = (
-            self._info.get("serial")
+            info.get("serial")
+            or info.get("device_id")
             or discovery_info.properties.get("device_id")
-            or self._name
+            or mdns_name
         )
         await self.async_set_unique_id(unique_id)
-        # gia' configurato: aggiorna solo l'IP (DHCP) e interrompi
+        # gia' presente: aggiorna solo l'IP e basta
         self._abort_if_unique_id_configured(updates={CONF_HOST: host})
 
-        self._host = host
-        self.context["title_placeholders"] = {"name": self._name}
-        return await self.async_step_discovery_confirm()
+        return self.async_create_entry(
+            title=info.get("name") or mdns_name,
+            data={
+                CONF_HOST: host,
+                CONF_SERIAL: info.get("serial"),
+                CONF_CFG_REV: info.get("cfg_rev"),
+                CONF_ENT_SCHEMA: info.get("ent_schema", ENT_SCHEMA),
+            },
+        )
 
-    async def async_step_discovery_confirm(
+    # ------------------------------------------------------------------
+    # "Aggiungi integrazione" a mano: nessun IP, la scoperta e' automatica
+    # ------------------------------------------------------------------
+    async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(
-                title=self._name, data=self._entry_data()
-            )
-
-        self._set_confirm_only()
-        return self.async_show_form(
-            step_id="discovery_confirm",
-            description_placeholders={"name": self._name, "host": self._host},
-        )
+        return self.async_abort(reason="auto_discovery")
